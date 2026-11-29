@@ -1,0 +1,32 @@
+{
+  "id": "PR-2048",
+  "title": "Remove the deprecated legacyCode response field",
+  "description": "Remove legacyCode from the public customer response after the migration window.",
+  "before_schema": {
+    "properties": {
+      "customerId": {"type": "string", "format": "uuid"},
+      "displayName": {"type": "string"},
+      "legacyCode": {"type": "string", "description": "Deprecated client identifier"}
+    },
+    "required": ["customerId", "displayName"]
+  },
+  "after_schema": {
+    "properties": {
+      "customerId": {"type": "string", "format": "uuid"},
+      "displayName": {"type": "string"}
+    },
+    "required": ["customerId", "displayName"]
+  },
+  "checks": [
+    {
+      "name": "contract_tests",
+      "status": "passed",
+      "summary": "Recorded synthetic contract-test snapshot: passed."
+    },
+    {
+      "name": "compatibility_tests",
+      "status": "passed",
+      "summary": "Recorded synthetic compatibility-test snapshot: passed."
+    }
+  ]
+}

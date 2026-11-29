@@ -2,9 +2,9 @@
 
 ## Purpose and scope
 
-Demonstrate the difference between deterministic workflows, agentic workflows, and agents through three small Python applications. The learning goal is to identify who controls the next action, not to build production business applications.
+Demonstrate the difference between deterministic workflows, agentic workflows, and agents through three small Python applications, plus a supplemental human-approval example for consequential decisions. The learning goal is to identify who controls the next action and who owns consequential authority, not to build production business applications.
 
-This document defines required behavior and acceptance checks. `AGENTS.md` provides repository-wide coding guidance. Folder READMEs explain scenarios, verified setup, execution, and sample outcomes. Implementation status is recorded in the root README.
+This document defines required behavior and acceptance checks. `AGENTS.md` provides repository-wide coding guidance. Folder READMEs explain scenarios, verified setup, execution, and sample outcomes. Implementation status is recorded in the root README. The human-approval example complements rather than replaces or renames the three architectural examples.
 
 The initial scope excludes PDF/OCR processing, interactive file selection, batch processing, real business-system integration, and production-changing actions. Exact module names, terminal colors, and prompt wording are implementation choices, provided they preserve this contract.
 
@@ -28,7 +28,7 @@ Each README and relevant orchestration comments must explain why its approach is
 ### Inputs and fixtures
 
 - Each command-line run accepts one input-file path and processes one case.
-- Each approach bundles three synthetic sample inputs in its folder, plus local supporting fixtures as needed.
+- Each of the three architecture examples bundles three synthetic sample inputs in its folder, plus local supporting fixtures as needed. The supplemental human-approval example includes a potentially breaking PR sample and exercises other decisions through its injected reviewer in tests.
 - Invoice inputs are `.txt`; support tickets and incident alerts are `.json`.
 - Missing, unreadable, malformed, or structurally invalid input files are rejected before any AI call. A readable invoice with missing business fields reaches extraction and business validation rather than being treated as a file-format failure.
 - Document the input format and supporting fixture relationships in the scenario README. Supporting records must be sufficient to demonstrate the specified sample outcomes.
@@ -43,6 +43,7 @@ Each run presents a concise execution story using these labels:
 - `[AI]`: model request purpose and summarized validated contribution.
 - `[TOOL]`: tool invocation and summarized result.
 - `[RESULT]`: final outcome, failure, or limit reached.
+- `[HUMAN]`: an explicit human choice or safe absence/invalidity of that choice in the supplemental approval example.
 
 Show the current stage or investigation step, who owns each decision, and the observable basis for the next action. Do not imply access to private model reasoning. By default, summarize inputs and outputs instead of dumping complete prompts or raw SDK payloads.
 
@@ -114,6 +115,24 @@ The model may select retrieval queries and refine them within the retrieval stag
 
 Allow at most three retrieval tool calls by default, including the code-owned account lookup and AI-selected knowledge searches/refinements. The model may finish retrieval early but cannot choose another stage. Keep the limit configurable and documented. Bundle an answerable ticket, a mandatory-escalation ticket, and a ticket lacking sufficient documentation.
 
+## Human approval gate: public API pull request
+
+This supplemental example is a fixed, code-controlled workflow, not another autonomous-agent category. It demonstrates that a human's explicit choice—not a model proposal or a pending-review status—can own a consequential gate.
+
+### Fixed process and authority
+
+1. Read one bounded synthetic PR JSON snapshot; reject malformed input before AI.
+2. Code computes the public schema diff and reports the recorded contract-test and compatibility-test results. These fixture results are observations supplied to the demo; the demo does not execute a CI system.
+3. Code applies the merge policy: both named checks must pass, and explicit human approval is required. A potentially breaking API change requires an API-owner reviewer; other changes use a maintainer reviewer.
+4. AI may explain possible client impact and suggest review questions. Its strict schema is advisory-only; it cannot set a disposition, decide check status, waive policy, or invoke an action.
+5. Present code evidence and the validated advisory to the human reviewer. Accept only the exact choices `approve`, `reject`, or `request_changes`.
+6. Only explicit `approve` with all required checks passing records the simulated `approved_to_merge` outcome. Rejection and request-changes stop that path. Missing or invalid human input never approves. Failed checks block approval even if the human says approve; missing or malformed check records fail validation.
+7. Record the evidence, advisory, human decision, and final outcome in local artifacts. Every result has `action_taken: false` and `merge_performed: false`; no Git-hosting call, merge, or external write exists.
+
+Reviewer input is injectable for offline tests. A missing decision (including non-interactive execution or EOF) records `review_unavailable` and exits as a safe completed outcome; an invalid decision records `review_invalid` and exits nonzero. The demonstration does not authenticate a human's identity or role and is not a production merge-approval system.
+
+The schema comparison reports removed, added, and changed properties and required-property changes. For this teaching policy, removals, newly required properties, and changed property type/format are potentially breaking. Description-only changes are reported but do not by themselves trigger the breaking-change role requirement.
+
 ## Agent: incident investigation
 
 ### Model-directed process
@@ -159,5 +178,6 @@ Automated tests use stubbed model responses and local fixtures and must run with
 | Failures | SDK/tool failures terminate clearly, without automatic retries or silent fake-AI fallback, and return nonzero. |
 | Isolation | Fixtures remain unchanged; a previous run does not change another run's business decisions. |
 | Test independence | Automated checks run without credentials or a running proxy; they do not assert exact live wording or a fixed live incident sequence. |
+| Human authority | API PR facts and check statuses are code-reported; model output is advisory; only explicit valid human approval with passing required checks reaches simulated approval. Rejection, request-changes, missing/invalid input, and failed/missing checks cannot approve. No path performs an external action. |
 
 Use concrete fixtures and stubbed responses to test these observations. Sample inputs teach representative outcomes; automated tests additionally cover policy boundaries and failures. Do not treat one successful live run as proof of enforced control or safety.
